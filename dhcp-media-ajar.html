@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DHCP Server — Media Ajar Interaktif</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2236;
+    --border: #2a3a55;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent2); border-radius: 3px; }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    background: rgba(10,14,26,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .nav-logo span { color: var(--accent3); }
+
+  .nav-links {
+    display: flex;
+    gap: 0.2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 0.4rem 0.75rem;
+    border-radius: 4px;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+
+  .nav-links a:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.05);
+  }
+
+  /* SECTIONS */
+  section {
+    min-height: 100vh;
+    padding: 80px 2rem 4rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* HERO */
+  #hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    min-height: 100vh;
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .grid-lines {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse 4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+    50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    padding: 0 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: var(--accent);
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 0.4rem 1rem;
+    border-radius: 50px;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: blink 1.5s infinite;
+  }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  h1 {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    line-height: 1.05;
+    margin-bottom: 1rem;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  h1 .line1 { display: block; color: var(--text); }
+  h1 .line2 { display: block; color: var(--accent); }
+  h1 .line3 { display: block; color: var(--accent2); }
+
+  .hero-sub {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.8;
+    max-width: 540px;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .btn-primary:hover {
+    background: #00b4c8;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,229,255,0.3);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 3rem;
+    margin-top: 3rem;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+
+  .stat { display: flex; flex-direction: column; gap: 0.2rem; }
+  .stat-num {
+    font-family: var(--font-head);
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .stat-label { font-size: 0.65rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SECTION HEADER */
+  .sec-header {
+    margin-bottom: 3rem;
+  }
+
+  .sec-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+  }
+
+  h2 {
+    font-family: var(--font-head);
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+  }
+
+  h2 span { color: var(--accent); }
+
+  .sec-desc {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.8;
+    max-width: 500px;
+  }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    margin: 0;
+    opacity: 0.3;
+  }
+
+  /* CARDS GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .card:hover::before { opacity: 1; }
+  .card:hover { border-color: rgba(0,229,255,0.3); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+
+  .card-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .card h3 {
+    font-family: var(--font-head);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .card p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ===== KONSEP DASAR ===== */
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .info-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .info-block h3 {
+    font-family: var(--font-head);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.6rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .tag-cyan { background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid rgba(0,229,255,0.3); }
+  .tag-purple { background: rgba(124,58,237,0.1); color: #a78bfa; border: 1px solid rgba(124,58,237,0.3); }
+  .tag-amber { background: rgba(245,158,11,0.1); color: var(--accent3); border: 1px solid rgba(245,158,11,0.3); }
+  .tag-green { background: rgba(16,185,129,0.1); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+
+  /* COMPARISON */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .compare-table th {
+    background: var(--border);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-family: var(--font-head);
+    letter-spacing: 1px;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+  }
+
+  .compare-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .compare-table tr:hover td { background: rgba(0,229,255,0.03); color: var(--text); }
+
+  /* INFOGRAFIK DHCP */
+  .dhcp-visual {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dhcp-visual h3 {
+    font-family: var(--font-head);
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+
+  .network-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .device-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .device-icon {
+    width: 60px; height: 60px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    transition: all 0.3s;
+  }
+
+  .device-icon.server { border-color: var(--accent); background: rgba(0,229,255,0.08); }
+  .device-icon.pc { border-color: var(--accent2); background: rgba(124,58,237,0.08); }
+
+  .device-label {
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .device-ip {
+    font-size: 0.6rem;
+    color: var(--accent);
+    background: rgba(0,229,255,0.08);
+    padding: 0.15rem 0.4rem;
+    border-radius: 3px;
+    border: 1px solid rgba(0,229,255,0.2);
+  }
+
+  .arrow-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--accent3);
+    font-size: 0.6rem;
+    letter-spacing: 1px;
+  }
+
+  .arrow-line {
+    width: 60px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    position: relative;
+  }
+
+  .arrow-line::after {
+    content: '▶';
+    position: absolute;
+    right: -6px;
+    top: -6px;
+    font-size: 0.5rem;
+    color: var(--accent2);
+  }
+
+  /* ===== DORA ===== */
+  .dora-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .dora-step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.5rem;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dora-step::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--step-color, var(--accent));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .dora-step:hover::after, .dora-step.active::after { opacity: 1; }
+  .dora-step:hover, .dora-step.active { border-color: rgba(0,229,255,0.25); background: rgba(0,229,255,0.03); }
+
+  .dora-letter {
+    width: 60px; height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-head);
+    font-size: 1.8rem;
+    font-weight: 800;
+    background: var(--step-bg, rgba(0,229,255,0.1));
+    color: var(--step-color, var(--accent));
+    border: 2px solid var(--step-color, var(--accent));
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+
+  .dora-step:hover .dora-letter {
+    transform: scale(1.1) rotate(-3deg);
+  }
+
+  .dora-info h3 {
+    font-family: var(--font-head);
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+
+  .dora-info p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .dora-packet {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    padding: 1.5rem;
+    background: var(--surface);
+    border-radius: 8px;
+    margin-top: 0.5rem;
+    font-size: 0.65rem;
+    color: var(--muted);
+    overflow-x: auto;
+  }
+
+  .packet-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.75rem;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+    transition: all 0.3s;
+  }
+
+  .packet-box.highlight {
+    border-color: var(--step-color, var(--accent));
+    color: var(--step-color, var(--accent));
+    background: rgba(0,229,255,0.05);
+  }
+
+  /* ANIMATION DORA */
+  .dora-animation {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-top: 2rem;
+  }
+
+  .anim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .anim-header h3 {
+    font-family: var(--font-head);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .anim-controls {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .anim-btn {
+    padding: 0.4rem 1rem;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .anim-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .anim-btn.play { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
+
+  .anim-scene {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2rem;
+    align-items: center;
+    min-height: 160px;
+    position: relative;
+  }
+
+  .anim-device {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .anim-icon {
+    width: 70px; height: 70px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    transition: all 0.4s;
+  }
+
+  .anim-icon.server-a { border-color: var(--accent); background: rgba(0,229,255,0.08); }
+  .anim-icon.client-a { border-color: var(--accent2); background: rgba(124,58,237,0.08); }
+
+  .anim-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .anim-ip {
+    font-size: 0.7rem;
+    color: var(--accent);
+    background: rgba(0,229,255,0.08);
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid rgba(0,229,255,0.2);
+    min-height: 24px;
+    min-width: 100px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .anim-middle {
+    position: relative;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .msg-packet {
+    position: absolute;
+    background: var(--accent3);
+    color: var(--bg);
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
+    letter-spacing: 1px;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: all 0.5s;
+    white-space: nowrap;
+    top: 50%;
+    left: 0;
+    margin-top: -12px;
+    pointer-events: none;
+  }
+
+  .step-indicator {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-top: 1.5rem;
+  }
+
+  .step-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.3s;
+  }
+
+  .step-dot.active { background: var(--accent); transform: scale(1.4); }
+
+  .anim-desc {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 1rem;
+    min-height: 24px;
+    transition: all 0.3s;
+  }
+
+  /* ===== KONFIGURASI ===== */
+  .steps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .config-step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.5rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.3s;
+  }
+
+  .config-step:hover { border-color: rgba(0,229,255,0.3); }
+
+  .step-num {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .config-step h3 {
+    font-family: var(--font-head);
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .config-step p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 1rem;
+  }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: #050a14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    font-family: var(--font-mono);
+  }
+
+  .code-header {
+    background: var(--surface);
+    padding: 0.6rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-dots { display: flex; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ef4444; }
+  .dot-y { background: #f59e0b; }
+  .dot-g { background: #10b981; }
+
+  .code-title {
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .code-body {
+    padding: 1rem 1.5rem;
+    font-size: 0.75rem;
+    line-height: 1.9;
+    overflow-x: auto;
+  }
+
+  .code-body .cmd { color: #7dd3fc; }
+  .code-body .val { color: #86efac; }
+  .code-body .cmt { color: #475569; }
+  .code-body .key { color: #fbbf24; }
+  .code-body .str { color: #f9a8d4; }
+
+  /* ===== TROUBLESHOOTING ===== */
+  .trouble-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .trouble-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    border-left: 3px solid var(--red);
+    transition: all 0.3s;
+  }
+
+  .trouble-card.solution {
+    border-left-color: var(--green);
+  }
+
+  .trouble-card:hover { transform: translateY(-2px); }
+
+  .trouble-card h3 {
+    font-family: var(--font-head);
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .trouble-card p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ===== QUIZ ===== */
+  .quiz-wrapper {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    max-width: 700px;
+  }
+
+  .quiz-progress {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .progress-bar {
+    height: 4px;
+    flex: 1;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .quiz-q-num {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 0.75rem;
+    text-transform: uppercase;
+  }
+
+  .quiz-question {
+    font-family: var(--font-head);
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .quiz-option {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.8rem;
+    color: var(--text);
+  }
+
+  .quiz-option:hover:not(.disabled) {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.04);
+  }
+
+  .quiz-option.correct {
+    border-color: var(--green);
+    background: rgba(16,185,129,0.08);
+    color: var(--green);
+  }
+
+  .quiz-option.wrong {
+    border-color: var(--red);
+    background: rgba(239,68,68,0.08);
+    color: var(--red);
+  }
+
+  .option-key {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .quiz-option.correct .option-key { background: var(--green); border-color: var(--green); color: var(--bg); }
+  .quiz-option.wrong .option-key { background: var(--red); border-color: var(--red); color: var(--bg); }
+
+  .quiz-feedback {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    display: none;
+  }
+
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--green); }
+  .quiz-feedback.wrong { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+
+  .quiz-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+  }
+
+  .quiz-score {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .quiz-result {
+    text-align: center;
+    padding: 2rem 0;
+  }
+
+  .result-score {
+    font-family: var(--font-head);
+    font-size: 4rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .result-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .result-msg {
+    font-family: var(--font-head);
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  /* ===== REFLEKSI ===== */
+  .refleksi-form {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    max-width: 700px;
+  }
+
+  .form-group { margin-bottom: 1.5rem; }
+
+  .form-label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.6;
+    resize: vertical;
+    transition: border-color 0.2s;
+    min-height: 80px;
+  }
+
+  textarea:focus, input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.08);
+  }
+
+  .submit-result {
+    display: none;
+    padding: 1rem;
+    background: rgba(16,185,129,0.08);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 8px;
+    color: var(--green);
+    font-size: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .submit-result.show { display: block; }
+
+  /* ===== KESIMPULAN ===== */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .summary-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .summary-bullet {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .summary-item p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ===== REFERENSI ===== */
+  .ref-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .ref-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.75rem;
+    transition: all 0.2s;
+  }
+
+  .ref-item:hover { border-color: rgba(0,229,255,0.3); }
+
+  .ref-num {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 0.75rem;
+    color: var(--accent);
+    width: 24px;
+    flex-shrink: 0;
+  }
+
+  .ref-item p { color: var(--muted); line-height: 1.5; }
+  .ref-item strong { color: var(--text); }
+
+  /* FOOTER */
+  footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 2rem;
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  footer span { color: var(--accent); }
+
+  /* BENEFIT BADGES */
+  .benefit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .benefit-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .benefit-item::before {
+    content: '✓';
+    color: var(--green);
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .concept-grid, .trouble-grid, .summary-grid { grid-template-columns: 1fr; }
+    nav { padding: 0 1rem; }
+    .nav-links { display: none; }
+    h1 { font-size: 2rem; }
+    .hero-stats { gap: 1.5rem; }
+    section { padding: 80px 1rem 3rem; }
+    .anim-scene { grid-template-columns: 1fr; }
+    .dora-step { grid-template-columns: auto 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">DHCP<span>.</span>Learn</div>
+  <ul class="nav-links">
+    <li><a href="#konsep">Konsep</a></li>
+    <li><a href="#dora">DORA</a></li>
+    <li><a href="#konfigurasi">Konfigurasi</a></li>
+    <li><a href="#troubleshoot">Troubleshoot</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+    <li><a href="#kesimpulan">Kesimpulan</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg">
+    <div class="grid-lines"></div>
+    <div class="hero-glow"></div>
+  </div>
+  <div class="hero-content">
+    <div class="badge">Media Ajar Interaktif • TKJ SMK Kelas X</div>
+    <h1>
+      <span class="line1">Konfigurasi</span>
+      <span class="line2">DHCP Server</span>
+      <span class="line3">di Cisco Packet Tracer</span>
+    </h1>
+    <p class="hero-sub">
+      Pada akhir pembelajaran ini, kamu bisa mengkonfigurasi DHCP Server, memahami proses DORA, dan menguji koneksi jaringan secara mandiri. Yuk mulai! 🚀
+    </p>
+    <div class="hero-cta">
+      <a href="#konsep" class="btn btn-primary">▶ Mulai Belajar</a>
+      <a href="#quiz" class="btn btn-outline">🎯 Langsung Quiz</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <span class="stat-num">6</span>
+        <span class="stat-label">Topik</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">~25</span>
+        <span class="stat-label">Menit</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">10</span>
+        <span class="stat-label">Soal Quiz</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- KONSEP DASAR -->
+<section id="konsep">
+  <div class="sec-header reveal">
+    <span class="sec-tag">01 — Konsep Dasar</span>
+    <h2>Apa itu <span>DHCP</span>?</h2>
+    <p class="sec-desc">Dynamic Host Configuration Protocol — protokol jaringan yang secara otomatis memberikan konfigurasi IP kepada perangkat.</p>
+  </div>
+
+  <div class="concept-grid reveal">
+    <div>
+      <div class="info-block" style="margin-bottom:1.5rem;">
+        <h3>📡 Definisi DHCP</h3>
+        <p style="font-size:0.8rem; color:var(--muted); line-height:1.8; margin-bottom:1rem;">
+          DHCP adalah protokol yang memungkinkan perangkat dalam jaringan untuk mendapatkan <strong style="color:var(--accent)">alamat IP secara otomatis</strong> dari server DHCP, sehingga mengurangi beban administrator jaringan yang harus mengatur IP satu-per-satu secara manual.
+        </p>
+        <div class="benefit-list">
+          <div class="benefit-item">Efisiensi waktu — tidak perlu set IP manual di setiap PC</div>
+          <div class="benefit-item">Mencegah konflik IP — setiap perangkat dapat IP unik</div>
+          <div class="benefit-item">Mudah kelola jaringan besar: lab sekolah, kantor, kampus</div>
+          <div class="benefit-item">IP bisa dikembalikan & dialokasikan ulang (lease)</div>
+        </div>
+      </div>
+
+      <div class="dhcp-visual reveal">
+        <h3>Ilustrasi Jaringan DHCP</h3>
+        <div class="network-diagram">
+          <div class="device-box">
+            <div class="device-icon server">🖥️</div>
+            <div class="device-label">DHCP Server</div>
+            <div class="device-ip">192.168.1.1</div>
+          </div>
+          <div class="arrow-flow">
+            <div class="arrow-line" style="width:50px;"></div>
+            <span>IP Pool</span>
+          </div>
+          <div class="device-box">
+            <div class="device-icon pc">💻</div>
+            <div class="device-label">PC Client 1</div>
+            <div class="device-ip" id="pc1ip">Menunggu...</div>
+          </div>
+          <div class="arrow-flow">
+            <div class="arrow-line" style="width:50px;"></div>
+            <span></span>
+          </div>
+          <div class="device-box">
+            <div class="device-icon pc">💻</div>
+            <div class="device-label">PC Client 2</div>
+            <div class="device-ip" id="pc2ip">Menunggu...</div>
+          </div>
+        </div>
+        <div style="text-align:center; margin-top:1.5rem;">
+          <button class="btn btn-primary" onclick="simulateDHCPAssign()" style="font-size:0.7rem; padding:0.5rem 1.25rem;">⚡ Simulasi Pemberian IP</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="info-block" style="margin-bottom:1.5rem;">
+        <h3>⚖️ IP Statis vs IP Dinamis</h3>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Aspek</th>
+              <th>IP Statis</th>
+              <th>IP Dinamis (DHCP)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Pengaturan</td>
+              <td>Manual per perangkat</td>
+              <td>Otomatis oleh server</td>
+            </tr>
+            <tr>
+              <td>Risiko konflik</td>
+              <td>Tinggi (human error)</td>
+              <td>Rendah (dikelola server)</td>
+            </tr>
+            <tr>
+              <td>Cocok untuk</td>
+              <td>Server, printer jaringan</td>
+              <td>PC, laptop, HP</td>
+            </tr>
+            <tr>
+              <td>Manajemen</td>
+              <td>Sulit di jaringan besar</td>
+              <td>Mudah & terpusat</td>
+            </tr>
+            <tr>
+              <td>IP berubah?</td>
+              <td>Tidak (tetap)</td>
+              <td>Bisa berubah (lease)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-block" style="background: rgba(0,229,255,0.03); border-color: rgba(0,229,255,0.2);">
+        <h3>🎯 Kapan Pakai DHCP?</h3>
+        <div style="display:flex; flex-direction:column; gap:0.75rem; margin-top:0.5rem;">
+          <div style="display:flex; gap:0.75rem; align-items:flex-start; font-size:0.75rem;">
+            <span class="tag tag-cyan">Lab TKJ</span>
+            <span style="color:var(--muted);">30+ PC, setting manual akan sangat lama & rawan salah</span>
+          </div>
+          <div style="display:flex; gap:0.75rem; align-items:flex-start; font-size:0.75rem;">
+            <span class="tag tag-purple">Wifi Sekolah</span>
+            <span style="color:var(--muted);">Ratusan HP terhubung — DHCP kelola otomatis semua</span>
+          </div>
+          <div style="display:flex; gap:0.75rem; align-items:flex-start; font-size:0.75rem;">
+            <span class="tag tag-amber">Kantor</span>
+            <span style="color:var(--muted);">Karyawan baru langsung dapat IP tanpa bantuan IT admin</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DORA -->
+<section id="dora">
+  <div class="sec-header reveal">
+    <span class="sec-tag">02 — Proses DORA</span>
+    <h2>Bagaimana <span>DHCP Bekerja</span>?</h2>
+    <p class="sec-desc">DORA adalah 4 langkah komunikasi antara klien dan server DHCP untuk mendapatkan alamat IP.</p>
+  </div>
+
+  <div class="dora-container reveal">
+    <div class="dora-step" style="--step-color:#00e5ff; --step-bg:rgba(0,229,255,0.1);">
+      <div class="dora-letter" style="--step-color:#00e5ff;">D</div>
+      <div class="dora-info">
+        <h3 style="color:#00e5ff;">Discover <span class="tag tag-cyan" style="margin-left:0.5rem; font-size:0.55rem;">Broadcast</span></h3>
+        <p>Klien yang baru terhubung ke jaringan <strong style="color:var(--text)">belum punya IP</strong>. Dia mengirim pesan broadcast ke seluruh jaringan: <em style="color:#00e5ff">"Ada DHCP Server gak? Aku butuh IP!"</em></p>
+        <div class="dora-packet">
+          <div class="packet-box highlight" style="--step-color:#00e5ff;">[ DHCP DISCOVER ]</div>
+          <span>→</span>
+          <div class="packet-box">Src: 0.0.0.0</div>
+          <div class="packet-box">Dst: 255.255.255.255</div>
+          <div class="packet-box">Broadcast ke semua</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dora-step" style="--step-color:#a78bfa; --step-bg:rgba(124,58,237,0.1);">
+      <div class="dora-letter" style="--step-color:#a78bfa; border-color:#a78bfa; color:#a78bfa; background:rgba(124,58,237,0.1);">O</div>
+      <div class="dora-info">
+        <h3 style="color:#a78bfa;">Offer <span class="tag tag-purple" style="margin-left:0.5rem; font-size:0.55rem;">Server→Client</span></h3>
+        <p>Server DHCP mendengar Discover dan merespons dengan menawarkan IP dari pool yang tersedia: <em style="color:#a78bfa">"Nih, aku punya IP 192.168.1.10, mau tidak?"</em></p>
+        <div class="dora-packet">
+          <div class="packet-box highlight" style="--step-color:#a78bfa; border-color:#a78bfa; color:#a78bfa; background:rgba(124,58,237,0.05);">[ DHCP OFFER ]</div>
+          <span>→</span>
+          <div class="packet-box">IP: 192.168.1.10</div>
+          <div class="packet-box">Lease: 1 hari</div>
+          <div class="packet-box">GW: 192.168.1.1</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dora-step" style="--step-color:#f59e0b; --step-bg:rgba(245,158,11,0.1);">
+      <div class="dora-letter" style="--step-color:#f59e0b; border-color:#f59e0b; color:#f59e0b; background:rgba(245,158,11,0.1);">R</div>
+      <div class="dora-info">
+        <h3 style="color:#f59e0b;">Request <span class="tag tag-amber" style="margin-left:0.5rem; font-size:0.55rem;">Client→Server</span></h3>
+        <p>Klien menerima offer dan mengkonfirmasi bahwa dia mau menggunakan IP tersebut: <em style="color:#f59e0b">"Oke, aku minta IP 192.168.1.10 ya!"</em> — masih broadcast agar server lain tahu.</p>
+        <div class="dora-packet">
+          <div class="packet-box highlight" style="--step-color:#f59e0b; border-color:#f59e0b; color:#f59e0b; background:rgba(245,158,11,0.05);">[ DHCP REQUEST ]</div>
+          <span>→</span>
+          <div class="packet-box">Requested IP: 192.168.1.10</div>
+          <div class="packet-box">Broadcast</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dora-step" style="--step-color:#10b981; --step-bg:rgba(16,185,129,0.1);">
+      <div class="dora-letter" style="--step-color:#10b981; border-color:#10b981; color:#10b981; background:rgba(16,185,129,0.1);">A</div>
+      <div class="dora-info">
+        <h3 style="color:#10b981;">Acknowledge <span class="tag tag-green" style="margin-left:0.5rem; font-size:0.55rem;">Confirmed!</span></h3>
+        <p>Server mengkonfirmasi & resmi memberikan IP tersebut kepada klien: <em style="color:#10b981">"Confirmed! IP 192.168.1.10 adalah milikmu selama 1 hari."</em></p>
+        <div class="dora-packet">
+          <div class="packet-box highlight" style="--step-color:#10b981; border-color:#10b981; color:#10b981; background:rgba(16,185,129,0.05);">[ DHCP ACK ]</div>
+          <span>→</span>
+          <div class="packet-box">IP: 192.168.1.10</div>
+          <div class="packet-box">✓ Assigned!</div>
+          <div class="packet-box">DNS: 8.8.8.8</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANIMASI DORA -->
+  <div class="dora-animation reveal">
+    <div class="anim-header">
+      <h3>🎬 Animasi Proses DORA</h3>
+      <div class="anim-controls">
+        <button class="anim-btn play" onclick="startDoraAnim()">▶ Play</button>
+        <button class="anim-btn" onclick="resetDoraAnim()">↺ Reset</button>
+      </div>
+    </div>
+    <div class="anim-scene">
+      <div class="anim-device">
+        <div class="anim-icon client-a" id="clientIcon">💻</div>
+        <div class="anim-label">PC Client</div>
+        <div class="anim-ip" id="clientIp">No IP</div>
+      </div>
+      <div class="anim-middle">
+        <div class="msg-packet" id="msgPacket">DISCOVER</div>
+      </div>
+      <div class="anim-device">
+        <div class="anim-icon server-a" id="serverIcon">🖥️</div>
+        <div class="anim-label">DHCP Server</div>
+        <div class="anim-ip" id="serverIp">Pool: .10-.50</div>
+      </div>
+    </div>
+    <div class="step-indicator" id="stepIndicator">
+      <div class="step-dot" id="dot0"></div>
+      <div class="step-dot" id="dot1"></div>
+      <div class="step-dot" id="dot2"></div>
+      <div class="step-dot" id="dot3"></div>
+    </div>
+    <div class="anim-desc" id="animDesc">Klik Play untuk memulai animasi proses DORA</div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- KONFIGURASI -->
+<section id="konfigurasi">
+  <div class="sec-header reveal">
+    <span class="sec-tag">03 — Konfigurasi</span>
+    <h2>Setting <span>DHCP Server</span> di Packet Tracer</h2>
+    <p class="sec-desc">Ikuti langkah-langkah berikut untuk mengkonfigurasi DHCP menggunakan Cisco Router.</p>
+  </div>
+
+  <div class="steps-list">
+    <div class="config-step reveal">
+      <div class="step-num">1</div>
+      <div>
+        <h3>Siapkan Topologi Jaringan</h3>
+        <p>Buka Cisco Packet Tracer, tambahkan perangkat berikut ke workspace: <strong>1 Router</strong> (Cisco 2811), <strong>1 Switch</strong> (Cisco 2960), dan minimal <strong>2 PC</strong>. Hubungkan dengan kabel: Router↔Switch menggunakan Copper Straight-Through, Switch↔PC menggunakan Copper Straight-Through.</p>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+          <span class="tag tag-cyan">Router 2811</span>
+          <span class="tag tag-purple">Switch 2960</span>
+          <span class="tag tag-amber">PC × 2</span>
+          <span class="tag tag-green">Straight-Through Cable</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="config-step reveal">
+      <div class="step-num">2</div>
+      <div>
+        <h3>Konfigurasi Interface Router</h3>
+        <p>Masuk ke CLI Router, aktifkan interface FastEthernet dan beri IP untuk gateway jaringan:</p>
+        <div class="code-block">
+          <div class="code-header">
+            <div class="code-dots">
+              <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+            </div>
+            <span class="code-title">Router — Interface Setup</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <div class="code-body">
+<span class="cmt">! Masuk ke mode konfigurasi</span>
+<span class="cmd">Router&gt;</span> <span class="val">enable</span>
+<span class="cmd">Router#</span> <span class="val">configure terminal</span>
+
+<span class="cmt">! Konfigurasi interface FastEthernet 0/0</span>
+<span class="cmd">Router(config)#</span> <span class="val">interface fastEthernet 0/0</span>
+<span class="cmd">Router(config-if)#</span> <span class="val">ip address 192.168.1.1 255.255.255.0</span>
+<span class="cmd">Router(config-if)#</span> <span class="val">no shutdown</span>
+<span class="cmd">Router(config-if)#</span> <span class="val">exit</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="config-step reveal">
+      <div class="step-num">3</div>
+      <div>
+        <h3>Buat DHCP Pool</h3>
+        <p>Buat pool DHCP dengan nama, network address, default gateway, DNS server, dan durasi lease. Exclude IP yang dipakai router agar tidak diberikan ke klien:</p>
+        <div class="code-block">
+          <div class="code-header">
+            <div class="code-dots">
+              <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+            </div>
+            <span class="code-title">Router — DHCP Pool Configuration</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <div class="code-body">
+<span class="cmt">! Exclude IP untuk Router (jangan diberikan ke klien)</span>
+<span class="cmd">Router(config)#</span> <span class="val">ip dhcp excluded-address</span> <span class="str">192.168.1.1 192.168.1.10</span>
+
+<span class="cmt">! Buat DHCP Pool dengan nama "LAB_TKJ"</span>
+<span class="cmd">Router(config)#</span> <span class="val">ip dhcp pool</span> <span class="key">LAB_TKJ</span>
+
+<span class="cmt">! Tentukan network yang akan diberikan IP</span>
+<span class="cmd">Router(dhcp-config)#</span> <span class="val">network</span> <span class="str">192.168.1.0 255.255.255.0</span>
+
+<span class="cmt">! Tentukan default gateway (IP router)</span>
+<span class="cmd">Router(dhcp-config)#</span> <span class="val">default-router</span> <span class="str">192.168.1.1</span>
+
+<span class="cmt">! Tentukan DNS server</span>
+<span class="cmd">Router(dhcp-config)#</span> <span class="val">dns-server</span> <span class="str">8.8.8.8</span>
+
+<span class="cmt">! Durasi lease: 1 hari (opsional)</span>
+<span class="cmd">Router(dhcp-config)#</span> <span class="val">lease</span> <span class="str">1</span>
+<span class="cmd">Router(dhcp-config)#</span> <span class="val">exit</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="config-step reveal">
+      <div class="step-num">4</div>
+      <div>
+        <h3>Setting PC Klien ke DHCP</h3>
+        <p>Pada setiap PC: klik PC → Desktop → IP Configuration → pilih <strong>DHCP</strong>. PC akan otomatis mendapat IP dari server. Tunggu beberapa detik hingga IP muncul.</p>
+        <div style="display:flex; gap:1rem; flex-wrap:wrap; font-size:0.75rem; color:var(--muted); background:var(--surface); padding:1rem; border-radius:8px; border:1px solid var(--border);">
+          <div>📍 Klik PC → <strong style="color:var(--text)">Desktop</strong></div>
+          <div>→</div>
+          <div>📍 Klik <strong style="color:var(--text)">IP Configuration</strong></div>
+          <div>→</div>
+          <div>📍 Pilih <strong style="color:var(--accent)">DHCP</strong></div>
+          <div>→</div>
+          <div>📍 Tunggu IP otomatis muncul ✅</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="config-step reveal">
+      <div class="step-num">5</div>
+      <div>
+        <h3>Verifikasi Konfigurasi DHCP</h3>
+        <p>Cek di CLI Router apakah DHCP sudah berjalan dan IP sudah terbindingkan ke perangkat:</p>
+        <div class="code-block">
+          <div class="code-header">
+            <div class="code-dots">
+              <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
+            </div>
+            <span class="code-title">Router — Verifikasi & Ping Test</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <div class="code-body">
+<span class="cmt">! Cek daftar IP yang sudah di-assign oleh DHCP</span>
+<span class="cmd">Router#</span> <span class="val">show ip dhcp binding</span>
+
+<span class="cmt">! Cek statistik DHCP pool</span>
+<span class="cmd">Router#</span> <span class="val">show ip dhcp pool</span>
+
+<span class="cmt">! Test ping dari Router ke PC</span>
+<span class="cmd">Router#</span> <span class="val">ping</span> <span class="str">192.168.1.11</span>
+
+<span class="cmt">! Output ping berhasil akan seperti ini:</span>
+<span class="cmt">! !!!!!  (5 tanda seru = 5 reply sukses)</span>
+<span class="val">!!!!!
+Success rate is 100 percent (5/5)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- TROUBLESHOOTING -->
+<section id="troubleshoot">
+  <div class="sec-header reveal">
+    <span class="sec-tag">04 — Troubleshooting</span>
+    <h2>Atasi <span>Masalah</span> DHCP</h2>
+    <p class="sec-desc">Masalah umum saat konfigurasi DHCP dan cara mengatasinya.</p>
+  </div>
+
+  <div class="trouble-grid reveal">
+    <div class="trouble-card">
+      <h3>🔴 PC Tidak Dapat IP</h3>
+      <p>PC menampilkan IP 0.0.0.0 atau APIPA (169.254.x.x) setelah mengaktifkan DHCP. Artinya tidak ada respons dari server DHCP.</p>
+    </div>
+    <div class="trouble-card solution">
+      <h3>✅ Solusi: Tidak Dapat IP</h3>
+      <p>1. Pastikan kabel terhubung dengan benar. 2. Cek interface router dengan <code style="color:var(--accent)">show ip interface brief</code> — pastikan status UP/UP. 3. Cek nama pool DHCP sudah benar. 4. Coba <code style="color:var(--accent)">ipconfig /release</code> lalu <code style="color:var(--accent)">ipconfig /renew</code> di Command Prompt PC.</p>
+    </div>
+    <div class="trouble-card">
+      <h3>🔴 IP Conflict</h3>
+      <p>Dua perangkat mendapat IP yang sama. Terjadi jika excluded-address tidak mencakup IP yang sudah dipakai oleh perangkat lain.</p>
+    </div>
+    <div class="trouble-card solution">
+      <h3>✅ Solusi: IP Conflict</h3>
+      <p>Tambahkan range excluded-address yang mencakup semua IP statis yang dipakai. Contoh: <code style="color:var(--accent)">ip dhcp excluded-address 192.168.1.1 192.168.1.20</code> untuk mengamankan IP 1–20.</p>
+    </div>
+    <div class="trouble-card">
+      <h3>🔴 Ping Gagal antar PC</h3>
+      <p>PC sudah dapat IP dari DHCP tapi tidak bisa ping ke PC lain atau ke gateway router.</p>
+    </div>
+    <div class="trouble-card solution">
+      <h3>✅ Solusi: Ping Gagal</h3>
+      <p>1. Pastikan semua PC dalam subnet yang sama. 2. Cek cable type — antar PC harus Crossover, PC ke Switch Straight-Through. 3. Cek Windows Firewall di PC (Packet Tracer kadang butuh firewall dinonaktifkan).</p>
+    </div>
+  </div>
+
+  <!-- QUIZ TROUBLESHOOT -->
+  <div class="reveal" style="background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.5rem; margin-top:1rem;">
+    <h3 style="font-family:var(--font-head); font-size:0.9rem; margin-bottom:1rem;">🎯 Latihan: Apa yang harus kamu lakukan?</h3>
+    <p style="font-size:0.8rem; color:var(--muted); margin-bottom:1rem;">PC tidak mendapat IP setelah konfigurasi DHCP. Langkah pertama yang harus dilakukan adalah...</p>
+    <div style="display:flex; flex-direction:column; gap:0.5rem;" id="tsQuiz">
+      <button class="quiz-option" onclick="checkTS(this, false)" style="justify-content:flex-start;">
+        <span class="option-key">A</span> Reinstall Packet Tracer
+      </button>
+      <button class="quiz-option" onclick="checkTS(this, true)" style="justify-content:flex-start;">
+        <span class="option-key">B</span> Cek status interface router dengan <code>show ip interface brief</code>
+      </button>
+      <button class="quiz-option" onclick="checkTS(this, false)" style="justify-content:flex-start;">
+        <span class="option-key">C</span> Hapus semua konfigurasi dan mulai dari awal
+      </button>
+      <button class="quiz-option" onclick="checkTS(this, false)" style="justify-content:flex-start;">
+        <span class="option-key">D</span> Restart PC secara fisik
+      </button>
+    </div>
+    <div id="tsFeedback" class="quiz-feedback"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="sec-header reveal">
+    <span class="sec-tag">05 — Quiz Evaluasi</span>
+    <h2>Uji <span>Pemahamanmu!</span></h2>
+    <p class="sec-desc">10 soal untuk mengukur pemahaman kamu tentang DHCP dan proses DORA.</p>
+  </div>
+
+  <div class="quiz-wrapper reveal" id="quizWrapper">
+    <div id="quizContent">
+      <div class="quiz-progress" id="quizProgressBars"></div>
+      <div class="quiz-q-num" id="quizQNum">Soal 1 dari 10</div>
+      <div class="quiz-question" id="quizQuestion"></div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div class="quiz-feedback" id="quizFeedback"></div>
+      <div class="quiz-nav">
+        <div class="quiz-score" id="quizScoreDisplay">Skor: 0</div>
+        <button class="btn btn-primary" id="quizNextBtn" onclick="nextQuestion()" style="display:none; font-size:0.7rem; padding:0.5rem 1.25rem;">Soal Berikutnya →</button>
+      </div>
+    </div>
+    <div id="quizResult" style="display:none;" class="quiz-result">
+      <div class="result-score" id="resultScore"></div>
+      <div class="result-label">dari 10 soal benar</div>
+      <div class="result-msg" id="resultMsg"></div>
+      <p style="font-size:0.75rem; color:var(--muted); margin-bottom:1.5rem;" id="resultDetail"></p>
+      <button class="btn btn-primary" onclick="restartQuiz()" style="font-size:0.75rem;">↺ Ulangi Quiz</button>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- KESIMPULAN & REFLEKSI -->
+<section id="kesimpulan">
+  <div class="sec-header reveal">
+    <span class="sec-tag">06 — Kesimpulan & Refleksi</span>
+    <h2>Apa yang sudah <span>Kamu Pelajari</span>?</h2>
+  </div>
+
+  <div class="summary-grid reveal">
+    <div class="summary-item">
+      <div class="summary-bullet"></div>
+      <p>DHCP memberikan IP otomatis ke perangkat, mengurangi kerja manual administrator jaringan</p>
+    </div>
+    <div class="summary-item">
+      <div class="summary-bullet" style="background:var(--accent2)"></div>
+      <p>Proses DORA: Discover → Offer → Request → Acknowledge memastikan distribusi IP berjalan tertib</p>
+    </div>
+    <div class="summary-item">
+      <div class="summary-bullet" style="background:var(--accent3)"></div>
+      <p>Konfigurasi DHCP di Cisco Router menggunakan perintah <code style="color:var(--accent)">ip dhcp pool</code> dan parameter network, default-router, dns-server</p>
+    </div>
+    <div class="summary-item">
+      <div class="summary-bullet" style="background:var(--green)"></div>
+      <p>excluded-address digunakan untuk mencadangkan IP tertentu agar tidak dibagikan ke klien</p>
+    </div>
+    <div class="summary-item">
+      <div class="summary-bullet" style="background:#f472b6"></div>
+      <p>Verifikasi menggunakan <code style="color:var(--accent)">show ip dhcp binding</code> dan perintah ping untuk mengecek koneksi</p>
+    </div>
+    <div class="summary-item">
+      <div class="summary-bullet" style="background:#fb923c"></div>
+      <p>Troubleshooting umum: cek kabel, interface status, excluded-address, dan subnet yang digunakan</p>
+    </div>
+  </div>
+
+  <!-- FORM REFLEKSI -->
+  <div class="refleksi-form reveal">
+    <h3 style="font-family:var(--font-head); font-size:1rem; font-weight:700; margin-bottom:1.5rem; color:var(--text);">📝 Form Refleksi Diri</h3>
+    <div class="form-group">
+      <label class="form-label">Nama Siswa</label>
+      <input type="text" id="reflNama" placeholder="Masukkan namamu...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Satu hal baru yang kamu pelajari hari ini</label>
+      <textarea id="reflHalBaru" placeholder="Contoh: Saya baru tahu bahwa proses DORA dimulai dengan broadcast dari klien yang belum punya IP..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Pertanyaan yang masih ingin kamu tanyakan</label>
+      <textarea id="reflPertanyaan" placeholder="Contoh: Apa yang terjadi jika lease time habis dan klien tidak terhubung ke server?"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Seberapa paham kamu dengan materi ini?</label>
+      <div style="display:flex; gap:0.75rem; flex-wrap:wrap;" id="pemahamanBtns">
+        <button class="btn btn-outline" onclick="selectPemahaman(this, '😕 Belum paham')" style="font-size:0.7rem;">😕 Belum paham</button>
+        <button class="btn btn-outline" onclick="selectPemahaman(this, '🤔 Lumayan paham')" style="font-size:0.7rem;">🤔 Lumayan paham</button>
+        <button class="btn btn-outline" onclick="selectPemahaman(this, '😊 Sudah paham')" style="font-size:0.7rem;">😊 Sudah paham</button>
+        <button class="btn btn-outline" onclick="selectPemahaman(this, '🎯 Sangat paham!')" style="font-size:0.7rem;">🎯 Sangat paham!</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="submitRefleksi()" style="font-size:0.75rem;">✅ Kirim Refleksi</button>
+    <div class="submit-result" id="reflResult">
+      ✅ Refleksi kamu sudah tersimpan! Terima kasih sudah belajar hari ini. Keep it up! 🚀
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- REFERENSI -->
+<section id="referensi" style="min-height:auto; padding-bottom:4rem;">
+  <div class="sec-header reveal">
+    <span class="sec-tag">07 — Sumber Belajar</span>
+    <h2>Referensi & <span>Bahan Tambahan</span></h2>
+  </div>
+
+  <div class="ref-list reveal">
+    <div class="ref-item">
+      <span class="ref-num">01</span>
+      <div>
+        <p><strong>Cisco Packet Tracer Student Guide</strong><br>Panduan resmi dari Cisco untuk belajar simulasi jaringan. Tersedia di Cisco Networking Academy (netacad.com).</p>
+      </div>
+      <span class="tag tag-cyan">Official</span>
+    </div>
+    <div class="ref-item">
+      <span class="ref-num">02</span>
+      <div>
+        <p><strong>Forouzan, B. A. (2022). Data Communications and Networking.</strong><br>McGraw-Hill. Bab 18 membahas DHCP secara mendalam termasuk format paket dan proses DORA.</p>
+      </div>
+      <span class="tag tag-purple">Buku</span>
+    </div>
+    <div class="ref-item">
+      <span class="ref-num">03</span>
+      <div>
+        <p><strong>RFC 2131 — Dynamic Host Configuration Protocol</strong><br>Dokumen standar DHCP yang diterbitkan oleh IETF. Tersedia di tools.ietf.org/html/rfc2131</p>
+      </div>
+      <span class="tag tag-amber">RFC</span>
+    </div>
+    <div class="ref-item">
+      <span class="ref-num">04</span>
+      <div>
+        <p><strong>Cisco IOS DHCP Configuration Guide</strong><br>Dokumentasi lengkap konfigurasi DHCP di Cisco IOS. Tersedia di cisco.com/c/en/us/td/docs</p>
+      </div>
+      <span class="tag tag-green">Docs</span>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>DHCP<span>.Learn</span> — Media Ajar Interaktif TKJ SMK Kelas X</p>
+  <p style="margin-top:0.4rem; font-size:0.6rem;">Dibuat untuk keperluan pembelajaran jaringan komputer</p>
+</footer>
+
+<script>
+// ===== SCROLL REVEAL =====
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(el => {
+    if (el.isIntersecting) {
+      el.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ===== DHCP ASSIGN SIMULATION =====
+function simulateDHCPAssign() {
+  const pc1 = document.getElementById('pc1ip');
+  const pc2 = document.getElementById('pc2ip');
+  pc1.textContent = '⏳ Requesting...';
+  pc2.textContent = '⏳ Requesting...';
+  setTimeout(() => { pc1.textContent = '192.168.1.11'; pc1.style.color='var(--green)'; }, 800);
+  setTimeout(() => { pc2.textContent = '192.168.1.12'; pc2.style.color='var(--green)'; }, 1400);
+}
+
+// ===== DORA ANIMATION =====
+let doraTimer = null;
+let doraStep = -1;
+
+const doraSteps = [
+  { msg: 'DISCOVER', dir: 'right', desc: '📡 PC Client mengirim broadcast DHCP DISCOVER — mencari server DHCP', color: '#00e5ff', clientIp: 'No IP', serverIp: 'Pool: .11-.50' },
+  { msg: 'OFFER', dir: 'left', desc: '📨 DHCP Server merespons dengan menawarkan IP 192.168.1.11', color: '#a78bfa', clientIp: 'Menunggu offer...', serverIp: 'Menawarkan .11' },
+  { msg: 'REQUEST', dir: 'right', desc: '✋ PC Client mengkonfirmasi: "Saya minta IP 192.168.1.11!"', color: '#f59e0b', clientIp: 'Requesting .11...', serverIp: 'Pool: .11-.50' },
+  { msg: 'ACK', dir: 'left', desc: '✅ Server mengkonfirmasi! PC Client resmi mendapat 192.168.1.11', color: '#10b981', clientIp: '192.168.1.11 ✅', serverIp: '.11 Assigned!' },
+];
+
+function startDoraAnim() {
+  if (doraTimer) return;
+  doraStep = -1;
+  animateNextStep();
+}
+
+function animateNextStep() {
+  doraStep++;
+  if (doraStep >= doraSteps.length) { doraTimer = null; return; }
+
+  const s = doraSteps[doraStep];
+  const packet = document.getElementById('msgPacket');
+  const desc = document.getElementById('animDesc');
+  const clientIp = document.getElementById('clientIp');
+  const serverIp = document.getElementById('serverIp');
+
+  // Update dots
+  document.querySelectorAll('.step-dot').forEach((d,i) => {
+    d.classList.toggle('active', i === doraStep);
+  });
+
+  // Update description
+  desc.textContent = s.desc;
+  desc.style.color = s.color;
+
+  // Animate packet
+  packet.textContent = s.msg;
+  packet.style.background = s.color;
+  packet.style.opacity = '1';
+  packet.style.left = s.dir === 'right' ? '0%' : '100%';
+
+  setTimeout(() => {
+    packet.style.left = s.dir === 'right' ? '100%' : '0%';
+  }, 100);
+
+  setTimeout(() => {
+    packet.style.opacity = '0';
+    clientIp.textContent = s.clientIp;
+    serverIp.textContent = s.serverIp;
+    if (doraStep === 3) {
+      clientIp.style.color = 'var(--green)';
+      clientIp.style.borderColor = 'var(--green)';
+    }
+    doraTimer = setTimeout(animateNextStep, 1000);
+  }, 900);
+}
+
+function resetDoraAnim() {
+  if (doraTimer) { clearTimeout(doraTimer); doraTimer = null; }
+  doraStep = -1;
+  document.getElementById('clientIp').textContent = 'No IP';
+  document.getElementById('clientIp').style.color = 'var(--accent)';
+  document.getElementById('clientIp').style.borderColor = 'rgba(0,229,255,0.2)';
+  document.getElementById('serverIp').textContent = 'Pool: .11-.50';
+  document.getElementById('msgPacket').style.opacity = '0';
+  document.getElementById('animDesc').textContent = 'Klik Play untuk memulai animasi proses DORA';
+  document.getElementById('animDesc').style.color = 'var(--muted)';
+  document.querySelectorAll('.step-dot').forEach(d => d.classList.remove('active'));
+}
+
+// ===== COPY CODE =====
+function copyCode(btn) {
+  const block = btn.closest('.code-block').querySelector('.code-body');
+  const text = block.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied!';
+    btn.style.color = 'var(--green)';
+    setTimeout(() => { btn.textContent = 'Copy'; btn.style.color = ''; }, 2000);
+  });
+}
+
+// ===== TROUBLESHOOT QUIZ =====
+function checkTS(btn, correct) {
+  const btns = document.querySelectorAll('#tsQuiz .quiz-option');
+  btns.forEach(b => { b.disabled = true; b.classList.add('disabled'); });
+  const feedback = document.getElementById('tsFeedback');
+  if (correct) {
+    btn.classList.add('correct');
+    feedback.textContent = '✅ Benar! show ip interface brief adalah perintah pertama untuk diagnosa — cek status interface router UP atau DOWN.';
+    feedback.className = 'quiz-feedback show correct';
+  } else {
+    btn.classList.add('wrong');
+    btns.forEach(b => { if (b.onclick.toString().includes('true')) b.classList.add('correct'); });
+    feedback.textContent = '❌ Kurang tepat. Jawaban terbaik adalah B — cek dulu status interface router sebelum langkah lain.';
+    feedback.className = 'quiz-feedback show wrong';
+  }
+}
+
+// ===== MAIN QUIZ =====
+const quizData = [
+  {
+    q: "Kepanjangan dari DHCP adalah...",
+    opts: ["Dynamic Host Configuration Protocol", "Direct Host Connection Protocol", "Dynamic Hardware Control Protocol", "Default Host Computer Protocol"],
+    ans: 0,
+    fb: "DHCP = Dynamic Host Configuration Protocol. Protokol ini dinamis karena IP diberikan secara otomatis dan bisa berubah."
+  },
+  {
+    q: "Huruf 'D' pada proses DORA singkatan dari...",
+    opts: ["Deliver", "Discover", "Disconnect", "Deploy"],
+    ans: 1,
+    fb: "D = Discover. Klien mengirim pesan broadcast DHCP Discover untuk mencari server DHCP di jaringan."
+  },
+  {
+    q: "Pada proses DORA, siapa yang mengirim pesan OFFER?",
+    opts: ["PC Client", "Switch", "DHCP Server", "DNS Server"],
+    ans: 2,
+    fb: "DHCP Server mengirim OFFER sebagai respons atas DISCOVER dari klien, berisi penawaran IP address."
+  },
+  {
+    q: "Apa tujuan dari perintah 'ip dhcp excluded-address'?",
+    opts: ["Menghapus IP dari pool", "Mencadangkan IP agar tidak dibagikan ke klien", "Mematikan DHCP server", "Menambah IP ke pool"],
+    ans: 1,
+    fb: "excluded-address digunakan untuk mengecualikan IP tertentu (seperti IP router/server) agar tidak dibagikan ke klien DHCP."
+  },
+  {
+    q: "PC mendapat IP 169.254.x.x, apa artinya?",
+    opts: ["IP dari DHCP berhasil", "PC tidak menemukan DHCP server", "IP conflict terjadi", "Gateway tidak ada"],
+    ans: 1,
+    fb: "IP 169.254.x.x adalah APIPA (Automatic Private IP Addressing) — artinya PC tidak berhasil terhubung ke DHCP server."
+  },
+  {
+    q: "Perintah untuk mengecek IP yang sudah di-assign oleh DHCP di router adalah...",
+    opts: ["show ip route", "show ip dhcp binding", "show running-config", "show interfaces"],
+    ans: 1,
+    fb: "show ip dhcp binding menampilkan daftar IP yang sudah diberikan ke klien beserta MAC address dan waktu lease-nya."
+  },
+  {
+    q: "Dalam topologi Cisco Packet Tracer, kabel apa yang digunakan untuk menghubungkan PC ke Switch?",
+    opts: ["Crossover", "Serial", "Copper Straight-Through", "Fiber Optic"],
+    ans: 2,
+    fb: "PC ke Switch menggunakan kabel Copper Straight-Through. Kabel Crossover digunakan untuk PC ke PC langsung."
+  },
+  {
+    q: "Pesan DHCP REQUEST dari klien dikirim secara...",
+    opts: ["Unicast langsung ke server", "Broadcast ke semua perangkat", "Multicast ke grup tertentu", "Point-to-point"],
+    ans: 1,
+    fb: "DHCP REQUEST masih dikirim secara broadcast agar semua DHCP server (jika ada lebih dari satu) mengetahui bahwa klien memilih server tertentu."
+  },
+  {
+    q: "Parameter 'default-router' dalam DHCP pool berfungsi untuk...",
+    opts: ["Menentukan IP range klien", "Memberikan alamat IP gateway kepada klien", "Mengatur waktu lease", "Menentukan DNS server"],
+    ans: 1,
+    fb: "default-router memberikan informasi gateway (biasanya IP interface router) kepada klien agar bisa terhubung ke jaringan lain."
+  },
+  {
+    q: "Urutan proses DORA yang benar adalah...",
+    opts: ["Offer → Discover → Request → Ack", "Discover → Offer → Request → Acknowledge", "Request → Discover → Offer → Ack", "Discover → Request → Offer → Acknowledge"],
+    ans: 1,
+    fb: "DORA: Discover (klien broadcast cari server) → Offer (server tawarkan IP) → Request (klien konfirmasi minta IP) → Acknowledge (server konfirmasi berikan IP)."
+  }
+];
+
+let currentQ = 0, score = 0, answered = false;
+
+function initQuiz() {
+  currentQ = 0; score = 0; answered = false;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = quizData[currentQ];
+  const bars = document.getElementById('quizProgressBars');
+  bars.innerHTML = quizData.map((_, i) => `
+    <div class="progress-bar">
+      <div class="progress-fill" style="width:${i < currentQ ? 100 : i === currentQ ? 0 : 0}%"></div>
+    </div>`).join('');
+
+  document.getElementById('quizQNum').textContent = `Soal ${currentQ + 1} dari ${quizData.length}`;
+  document.getElementById('quizQuestion').textContent = q.q;
+  document.getElementById('quizFeedback').className = 'quiz-feedback';
+  document.getElementById('quizNextBtn').style.display = 'none';
+  document.getElementById('quizScoreDisplay').textContent = `Skor: ${score}`;
+
+  const opts = document.getElementById('quizOptions');
+  opts.innerHTML = q.opts.map((o, i) => `
+    <button class="quiz-option" onclick="selectAnswer(this, ${i})">
+      <span class="option-key">${['A','B','C','D'][i]}</span>
+      ${o}
+    </button>`).join('');
+
+  answered = false;
+}
+
+function selectAnswer(btn, idx) {
+  if (answered) return;
+  answered = true;
+
+  const q = quizData[currentQ];
+  const opts = document.querySelectorAll('.quiz-option');
+  opts.forEach(o => { o.style.pointerEvents = 'none'; });
+
+  const feedback = document.getElementById('quizFeedback');
+
+  if (idx === q.ans) {
+    btn.classList.add('correct');
+    score++;
+    feedback.textContent = '✅ ' + q.fb;
+    feedback.className = 'quiz-feedback show correct';
+  } else {
+    btn.classList.add('wrong');
+    opts[q.ans].classList.add('correct');
+    feedback.textContent = '❌ ' + q.fb;
+    feedback.className = 'quiz-feedback show wrong';
+  }
+
+  document.getElementById('quizScoreDisplay').textContent = `Skor: ${score}`;
+  document.getElementById('quizNextBtn').style.display = 'inline-flex';
+  if (currentQ === quizData.length - 1) {
+    document.getElementById('quizNextBtn').textContent = 'Lihat Hasil 🎯';
+  }
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= quizData.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('quizContent').style.display = 'none';
+  const result = document.getElementById('quizResult');
+  result.style.display = 'block';
+
+  document.getElementById('resultScore').textContent = score;
+
+  let msg, detail;
+  if (score >= 9) { msg = '🏆 Luar Biasa! Kamu Ahlinya!'; detail = 'Nilai sempurna! Kamu sudah siap ujian. '; }
+  else if (score >= 7) { msg = '🎉 Bagus! Hampir Sempurna!'; detail = 'Sedikit lagi! Review soal yang salah ya.'; }
+  else if (score >= 5) { msg = '📚 Lumayan, Terus Semangat!'; detail = 'Coba baca ulang materi DORA dan konfigurasi ya.'; }
+  else { msg = '💪 Jangan Menyerah, Coba Lagi!'; detail = 'Review semua materi dari awal, kamu pasti bisa!'; }
+
+  document.getElementById('resultMsg').textContent = msg;
+  document.getElementById('resultDetail').textContent = detail;
+}
+
+function restartQuiz() {
+  document.getElementById('quizContent').style.display = 'block';
+  document.getElementById('quizResult').style.display = 'none';
+  initQuiz();
+}
+
+initQuiz();
+
+// ===== REFLEKSI =====
+let selectedPemahaman = '';
+
+function selectPemahaman(btn, val) {
+  selectedPemahaman = val;
+  document.querySelectorAll('#pemahamanBtns .btn').forEach(b => {
+    b.className = 'btn btn-outline';
+    b.style.fontSize = '0.7rem';
+  });
+  btn.className = 'btn btn-primary';
+  btn.style.fontSize = '0.7rem';
+}
+
+function submitRefleksi() {
+  const nama = document.getElementById('reflNama').value.trim();
+  const halBaru = document.getElementById('reflHalBaru').value.trim();
+  const pertanyaan = document.getElementById('reflPertanyaan').value.trim();
+
+  if (!nama) { alert('Masukkan nama kamu dulu ya! 😊'); return; }
+  if (!halBaru) { alert('Isi hal baru yang kamu pelajari ya!'); return; }
+
+  const res = document.getElementById('reflResult');
+  res.innerHTML = `✅ <strong>${nama}</strong>, refleksimu sudah tersimpan! Terus semangat belajar jaringan komputer ya! 🚀 ${selectedPemahaman ? '(' + selectedPemahaman + ')' : ''}`;
+  res.classList.add('show');
+  res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+</script>
+</body>
+</html>
